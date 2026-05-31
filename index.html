@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Math Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#142A4C;--ink2:#3D5273;--ink3:#7E8FAB;
+  --bg:#0B1B33;--bg2:#12294B;--card:#FFFFFF;--soft:#EAF1FB;
+  --accent:#2BB7FF;--gold:#FFC53D;--green:#34D399;--red:#FB7185;--purple:#A78BFA;
+  --display:"Baloo 2",cursive;--body:"Fredoka",sans-serif;
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --nav:74px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;font-family:var(--body);background:var(--bg);color:#fff;font-size:18px;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;position:relative;background:radial-gradient(ellipse at 50% 0%,#1B3B6B 0%,var(--bg) 70%)}
+.stars-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.twinkle{position:absolute;color:#fff;opacity:.5;animation:tw 3s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:.9;transform:scale(1.1)}}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:calc(var(--nav)+20px+var(--safe-bottom));display:none;position:relative;z-index:1}
+.screen.active{display:block}
+.top{position:sticky;top:0;z-index:10;padding:18px 20px 8px;text-align:center}
+.top-title{font-family:var(--display);font-size:28px;font-weight:800;color:#fff;text-shadow:0 2px 12px rgba(43,183,255,.4)}
+.top-sub{font-size:14px;color:#9DB4D8;font-weight:500}
+
+.scorebar{display:flex;gap:10px;margin:6px 16px 0}
+.score-chip{flex:1;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.12);border-radius:18px;padding:10px;text-align:center}
+.score-chip .v{font-family:var(--display);font-size:24px;font-weight:800;color:var(--gold);line-height:1}
+.score-chip .l{font-size:11px;color:#9DB4D8;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+
+.section-label{font-family:var(--display);font-size:15px;font-weight:700;color:#9DB4D8;text-transform:uppercase;letter-spacing:.08em;margin:18px 16px 4px}
+
+/* quest banner */
+.quest-banner{margin:10px 16px 0;background:linear-gradient(120deg,#2B4A82,#143059);border:1.5px solid rgba(255,255,255,.12);border-radius:24px;padding:18px;display:flex;align-items:center;gap:16px;cursor:pointer;transition:transform .12s}
+.quest-banner:active{transform:scale(.98)}
+.qb-badge{width:62px;height:62px;border-radius:18px;background:linear-gradient(135deg,var(--gold),#F59E0B);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;color:#3A2500}
+.qb-badge .d{font-family:var(--display);font-size:24px;font-weight:800;line-height:1}
+.qb-badge .l{font-size:9px;font-weight:700;text-transform:uppercase}
+.qb-txt{flex:1}
+.qb-name{font-family:var(--display);font-size:20px;font-weight:800;color:#fff}
+.qb-desc{font-size:13px;color:#B8CBEA}
+.qb-go{font-size:26px;color:var(--gold)}
+
+.modes{padding:6px 16px}
+.mode-card{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:24px;padding:16px 18px;margin-bottom:12px;cursor:pointer;color:var(--ink);box-shadow:0 8px 22px -12px rgba(0,0,0,.5);transition:transform .12s}
+.mode-card:active{transform:scale(.97)}
+.mode-ico{width:54px;height:54px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0}
+.mode-txt{flex:1}
+.mode-name{font-family:var(--display);font-size:19px;font-weight:700}
+.mode-desc{font-size:13px;color:var(--ink3);line-height:1.4}
+.mode-arrow{font-size:24px;color:var(--ink3)}
+
+.game-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+.gh-back{background:rgba(255,255,255,.1);border:none;border-radius:14px;width:46px;height:46px;font-size:22px;color:#fff;cursor:pointer}
+.gh-prog{flex:1;margin:0 14px}
+.gh-prog-track{height:10px;background:rgba(255,255,255,.12);border-radius:6px;overflow:hidden}
+.gh-prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--gold));border-radius:6px;transition:width .35s}
+.gh-q{font-family:var(--display);font-size:16px;font-weight:700;color:var(--gold);min-width:54px;text-align:right}
+
+/* timer bar */
+.timer-wrap{margin:4px 16px 0;display:none}
+.timer-wrap.show{display:block}
+.timer-track{height:8px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden}
+.timer-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--gold),var(--red));border-radius:5px;width:100%;transition:width .25s linear}
+.timer-label{text-align:center;font-family:var(--display);font-size:13px;font-weight:700;color:#9DB4D8;margin-top:3px}
+
+.prob-card{margin:16px;background:var(--card);border-radius:30px;padding:30px 22px;text-align:center;color:var(--ink);box-shadow:0 14px 40px -14px rgba(0,0,0,.6)}
+.prob-mode-tag{font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px}
+.prob-q{font-family:var(--display);font-size:52px;font-weight:800;color:var(--ink);line-height:1.15;word-spacing:3px}
+.prob-q.small{font-size:40px}
+.prob-q .blank{display:inline-block;min-width:54px;border-bottom:6px dashed var(--accent);color:var(--accent)}
+.prob-seq{font-family:var(--display);font-size:42px;font-weight:800;color:var(--ink);letter-spacing:1px}
+.prob-seq .blank{color:var(--accent)}
+
+.answer-display{margin:18px auto 6px;width:210px;height:80px;border-radius:22px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:46px;font-weight:800;color:var(--ink);border:3px solid transparent}
+.answer-display.right{border-color:var(--green);background:#DEFCF0;color:var(--green);animation:pop .4s}
+.answer-display.wrong{border-color:var(--red);background:#FFE9ED;color:var(--red);animation:shake .35s}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px}
+.key{height:60px;border-radius:18px;border:none;background:var(--card);font-family:var(--display);font-size:30px;font-weight:800;color:var(--ink);cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.18);transition:transform .08s}
+.key:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.key.del{background:var(--red);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.2);font-size:24px}
+.key.go{background:var(--green);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.2)}
+
+.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:6px 16px}
+.choice{height:74px;border-radius:22px;border:none;background:var(--card);font-family:var(--display);font-size:34px;font-weight:800;color:var(--ink);cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:transform .08s}
+.choice:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.choice.right{background:var(--green);color:#fff;animation:pop .4s}
+.choice.wrong{background:var(--red);color:#fff;animation:shake .35s}
+
+.feedback{text-align:center;font-family:var(--display);font-size:22px;font-weight:700;min-height:30px;margin:14px 16px 0;color:var(--gold)}
+
+.round-done{margin:24px 16px;background:var(--card);border-radius:30px;padding:30px 24px;text-align:center;color:var(--ink);box-shadow:0 14px 40px -14px rgba(0,0,0,.6)}
+.rd-emoji{font-size:68px}
+.rd-title{font-family:var(--display);font-size:28px;font-weight:800;color:var(--accent);margin:6px 0}
+.rd-score{font-family:var(--display);font-size:52px;font-weight:800;color:var(--gold);line-height:1}
+.rd-score small{font-size:20px;color:var(--ink3)}
+.rd-stars{font-size:36px;margin:10px 0;letter-spacing:4px}
+.rd-truth{background:var(--soft);border-radius:20px;padding:16px;margin-top:14px;font-size:15px;color:var(--ink2);line-height:1.5}
+.rd-truth b{color:var(--accent)}
+.rd-btns{display:flex;gap:10px;margin-top:18px}
+.rd-btn{flex:1;padding:15px;border:none;border-radius:18px;font-family:var(--display);font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.15)}
+.rd-btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.15)}
+.rd-again{background:var(--accent);color:#fff}
+.rd-home{background:var(--soft);color:var(--ink2)}
+
+.toggle-row{display:flex;gap:10px;justify-content:center;margin:6px 16px 0}
+.tg{flex:1;max-width:160px;padding:10px;border-radius:16px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#cfe0f7;font-family:var(--display);font-size:14px;font-weight:700;cursor:pointer}
+.tg.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* QUEST MAP */
+.quest-map{padding:10px 16px}
+.qm-intro{text-align:center;color:#B8CBEA;font-size:14px;margin:6px 16px 14px;line-height:1.5}
+.qm-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.qm-cell{aspect-ratio:1;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:18px;font-weight:800;cursor:pointer;position:relative;transition:transform .1s}
+.qm-cell:active{transform:scale(.9)}
+.qm-cell.locked{background:rgba(255,255,255,.05);color:#3D5273;cursor:default}
+.qm-cell.current{background:linear-gradient(135deg,var(--accent),#1E88E5);color:#fff;box-shadow:0 0 0 3px rgba(43,183,255,.4)}
+.qm-cell.done{background:linear-gradient(135deg,var(--gold),#F59E0B);color:#3A2500}
+.qm-cell .ministar{position:absolute;bottom:2px;right:4px;font-size:10px}
+.qm-milestone{grid-column:1/-1;text-align:center;font-family:var(--display);font-size:13px;color:var(--gold);font-weight:700;padding:6px;opacity:.8}
+
+.tro-head{text-align:center;margin:16px}
+.tro-head h2{font-family:var(--display);font-size:30px;font-weight:800;color:var(--gold)}
+.tro-head p{font-size:14px;color:#9DB4D8}
+.tro-list{padding:6px 16px}
+.tro-row{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);border-radius:20px;padding:14px 16px;margin-bottom:10px}
+.tro-row.earned{background:linear-gradient(100deg,rgba(255,197,61,.22),rgba(255,255,255,.06));border-color:rgba(255,197,61,.5)}
+.tro-ico{font-size:34px;filter:grayscale(1) opacity(.4)}
+.tro-row.earned .tro-ico{filter:none}
+.tro-info{flex:1}
+.tro-name{font-family:var(--display);font-size:17px;font-weight:700;color:#fff}
+.tro-desc{font-size:12.5px;color:#9DB4D8}
+.tro-check{font-size:22px;color:var(--gold)}
+
+.set-card{margin:16px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.1);border-radius:24px;padding:22px}
+.set-title{font-family:var(--display);font-size:20px;font-weight:700;color:#fff;margin-bottom:6px}
+.set-sub{font-size:14px;color:#9DB4D8;line-height:1.6;margin-bottom:14px}
+.set-reset{width:100%;padding:13px;background:none;border:2px solid rgba(255,255,255,.2);border-radius:18px;font-family:var(--display);font-size:15px;font-weight:700;color:#cfe0f7;cursor:pointer}
+
+#nav{height:calc(var(--nav)+var(--safe-bottom));background:rgba(8,18,36,.95);border-top:2px solid rgba(255,255,255,.08);display:flex;align-items:flex-start;padding-top:8px;padding-bottom:var(--safe-bottom);position:sticky;bottom:0;z-index:30;backdrop-filter:blur(8px)}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;cursor:pointer;color:#7E8FAB;font-family:var(--display);font-size:12px;font-weight:700}
+.nav-btn .ne{font-size:26px;transition:transform .15s}
+.nav-btn.active{color:var(--accent)}
+.nav-btn.active .ne{transform:scale(1.22)}
+
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:100;overflow:hidden;display:none}
+#confetti.go{display:block}
+.cp{position:absolute;top:-20px;width:14px;height:14px;border-radius:4px;animation:fall 2.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(720deg);opacity:0}}
+
+@media (min-width:744px){
+  #app{max-width:720px}
+  .prob-card,.round-done{max-width:560px;margin-left:auto;margin-right:auto}
+  .keypad,.choices{max-width:420px;margin-left:auto;margin-right:auto}
+  .modes,.quest-banner{max-width:560px;margin-left:auto;margin-right:auto}
+  .qm-grid{grid-template-columns:repeat(10,1fr);max-width:680px;margin:0 auto}
+  .prob-q{font-size:64px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="stars-bg" id="starsbg"></div>
+
+  <div id="screen-home" class="screen active">
+    <div class="top"><div class="top-title">⚡ Math Quest</div><div class="top-sub">100-Day Adventure</div></div>
+    <div class="scorebar">
+      <div class="score-chip"><div class="v" id="hs-stars">0</div><div class="l">Stars</div></div>
+      <div class="score-chip"><div class="v" id="hs-best">0</div><div class="l">Best Streak</div></div>
+      <div class="score-chip"><div class="v" id="hs-day">1</div><div class="l">Quest Day</div></div>
+    </div>
+    <div class="quest-banner" id="quest-banner" onclick="startQuestDay()"></div>
+    <div class="section-label">Free Play</div>
+    <div class="modes" id="modes"></div>
+  </div>
+
+  <div id="screen-game" class="screen">
+    <div class="game-head">
+      <button class="gh-back" onclick="quitGame()">✕</button>
+      <div class="gh-prog"><div class="gh-prog-track"><div class="gh-prog-fill" id="gh-fill"></div></div></div>
+      <div class="gh-q" id="gh-q">1/10</div>
+    </div>
+    <div class="timer-wrap" id="timer-wrap">
+      <div class="timer-track"><div class="timer-fill" id="timer-fill"></div></div>
+      <div class="timer-label" id="timer-label">⏱️ Beat the clock!</div>
+    </div>
+    <div class="toggle-row" id="toggle-row">
+      <button class="tg on" id="tg-type" onclick="setAnsMode('type')">⌨️ Type it</button>
+      <button class="tg" id="tg-tap" onclick="setAnsMode('tap')">👆 Tap it</button>
+    </div>
+    <div id="game-body"></div>
+  </div>
+
+  <div id="screen-quest" class="screen">
+    <div class="top"><div class="top-title">🗺️ Quest Map</div><div class="top-sub">100 days of math adventure</div></div>
+    <div class="qm-intro" id="qm-intro"></div>
+    <div class="quest-map"><div class="qm-grid" id="qm-grid"></div></div>
+  </div>
+
+  <div id="screen-trophies" class="screen">
+    <div class="top"><div class="top-title">🏆 Trophies</div></div>
+    <div id="trophies-content"></div>
+  </div>
+
+  <div id="screen-settings" class="screen">
+    <div class="top"><div class="top-title">⚙️ Grown-Ups</div></div>
+    <div class="set-card">
+      <div class="set-title">For parents 💙</div>
+      <div class="set-sub">Math Quest is a 100-day adventure that grows with your child. Each quest day is a curated round that gets gradually harder — starting with addition & subtraction within 100, then skip-counting and missing-number puzzles, then times tables, three-number problems, numbers up to 1000, and beat-the-clock speed rounds near the end. He can also Free Play any mode anytime. Answers can be typed on the keypad or tapped from choices (toggle at the top of each round). Problems are generated fresh every time, so it never repeats.</div>
+      <button class="set-reset" onclick="resetAll()">Clear all progress</button>
+    </div>
+  </div>
+
+  <nav id="nav">
+    <button class="nav-btn active" id="nav-home" onclick="navigate('home')"><span class="ne">⚡</span>Play</button>
+    <button class="nav-btn" id="nav-quest" onclick="navigate('quest')"><span class="ne">🗺️</span>Quest</button>
+    <button class="nav-btn" id="nav-trophies" onclick="navigate('trophies')"><span class="ne">🏆</span>Trophies</button>
+    <button class="nav-btn" id="nav-settings" onclick="navigate('settings')"><span class="ne">⚙️</span>Grown-Ups</button>
+  </nav>
+</div>
+
+<div id="confetti"></div>
+
+<script>
+const SK='mathquest_v2';
+function load(){try{return JSON.parse(localStorage.getItem(SK))||{};}catch{return {};}}
+function save(s){localStorage.setItem(SK,JSON.stringify(s));}
+let state=load();
+state.stars=state.stars||0;
+state.solved=state.solved||0;
+state.bestStreak=state.bestStreak||0;
+state.perfectRounds=state.perfectRounds||0;
+state.questDay=state.questDay||1;          // next day to play (1..100)
+state.questStars=state.questStars||{};      // {day: stars}
+state.beatClockWins=state.beatClockWins||0;
+if(state.ansMode===undefined)state.ansMode='type';
+save(state);
+
+const TRUTHS=[
+ ["God made you smart!","He gave you a clever mind to learn and grow. <b>(Psalm 139:14)</b>"],
+ ["God counts the stars","He knows each one by name — and He knows you! <b>(Psalm 147:4)</b>"],
+ ["Keep going!","God gives strength to those who keep trying. <b>(Isaiah 40:31)</b>"],
+ ["You are loved","Nothing can ever change how much God loves you. <b>(Romans 8:38)</b>"],
+ ["God is with you","Be strong and brave — He is always by your side. <b>(Joshua 1:9)</b>"],
+ ["Wisdom is a gift","When you need help, you can always ask God. <b>(James 1:5)</b>"],
+ ["God made everything","Numbers, stars, and you — all made by Him! <b>(Genesis 1:1)</b>"],
+ ["You did great!","God smiles when we do our best for Him. <b>(Colossians 3:23)</b>"],
+ ["Brave and strong","Do not be afraid — God holds your hand. <b>(Isaiah 41:13)</b>"],
+ ["Growing every day","Like a seed, your mind grows big and strong! <b>(Mark 4:31-32)</b>"],
+];
+
+const MODES=[
+ {id:'add',name:'Adding',desc:'Add numbers up to 100',ico:'➕',color:'#34D399'},
+ {id:'sub',name:'Subtracting',desc:'Take away, within 100',ico:'➖',color:'#FB7185'},
+ {id:'addsub',name:'Mixed +/−',desc:'Add and subtract',ico:'🔀',color:'#A78BFA'},
+ {id:'times',name:'Times Tables',desc:'Multiply (×2 to ×10)',ico:'✖️',color:'#F472B6'},
+ {id:'triple',name:'Three Numbers',desc:'Like 5 + 3 + 2',ico:'3️⃣',color:'#22D3EE'},
+ {id:'big',name:'Big Numbers',desc:'Add & subtract to 1000',ico:'💪',color:'#FB923C'},
+ {id:'skip',name:'Skip Counting',desc:'Count by 2s, 5s, 10s',ico:'🦘',color:'#2BB7FF'},
+ {id:'missing',name:'Missing Number',desc:'Find the hidden number',ico:'🔍',color:'#FFC53D'},
+ {id:'beatclock',name:'Beat the Clock',desc:'Fast! 6 seconds each',ico:'⏱️',color:'#EF4444'},
+ {id:'mega',name:'Mega Mix',desc:'A bit of everything!',ico:'🌟',color:'#FACC15'},
+];
+
+const ROUND=10;
+const BEAT_SECONDS=6;
+let game=null;
+let ansMode=state.ansMode;
+let timerId=null,timerStart=0;
+
+const sbg=document.getElementById('starsbg');
+for(let i=0;i<26;i++){
+  const s=document.createElement('div');s.className='twinkle';s.textContent='✦';
+  s.style.left=Math.random()*100+'%';s.style.top=Math.random()*100+'%';
+  s.style.fontSize=(8+Math.random()*14)+'px';s.style.animationDelay=(Math.random()*3)+'s';
+  sbg.appendChild(s);
+}
+
+function navigate(screen){
+  stopTimer();
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  const nb=document.getElementById('nav-'+screen); if(nb)nb.classList.add('active');
+  if(screen==='home')renderHome();
+  if(screen==='quest')renderQuestMap();
+  if(screen==='trophies')renderTrophies();
+}
+
+// ── quest-day config: difficulty ramps over 100 days ──
+function questDayConfig(day){
+  // returns {modes:[...], label, beat:bool, choicesOnly:bool}
+  if(day<=10) return {pool:['add','sub'],label:'Add & Subtract'};
+  if(day<=20) return {pool:['addsub','skip'],label:'Mixed & Skip Counting'};
+  if(day<=30) return {pool:['addsub','missing'],label:'Missing Numbers'};
+  if(day<=45) return {pool:['times','add'],label:'Times Tables Begin'};
+  if(day<=60) return {pool:['times','triple'],label:'Three Numbers & Tables'};
+  if(day<=75) return {pool:['big','times','triple'],label:'Big Numbers'};
+  if(day<=90) return {pool:['big','times','missing'],label:'Master Challenges',beat:(day%3===0)};
+  return {pool:['mega','big','times','triple'],label:'Grand Master',beat:(day%2===0)};
+}
+
+function renderHome(){
+  document.getElementById('hs-stars').textContent=state.stars;
+  document.getElementById('hs-best').textContent=state.bestStreak;
+  document.getElementById('hs-day').textContent=Math.min(state.questDay,100);
+  const d=Math.min(state.questDay,100);
+  const cfg=questDayConfig(d);
+  const done=state.questDay>100;
+  document.getElementById('quest-banner').innerHTML=`
+    <div class="qb-badge"><div class="d">${done?'★':d}</div><div class="l">${done?'Done':'Day'}</div></div>
+    <div class="qb-txt">
+      <div class="qb-name">${done?'Quest Complete! 🏆':'Quest Day '+d}</div>
+      <div class="qb-desc">${done?'You finished all 100 days!':cfg.label+(cfg.beat?' · ⏱️ Beat the clock':'')}</div>
+    </div>
+    <div class="qb-go">${done?'🎉':'▶'}</div>`;
+  let html='';
+  MODES.forEach(m=>{
+    html+=`<div class="mode-card" onclick="startGame('${m.id}',false)">
+      <div class="mode-ico" style="background:${m.color}22;color:${m.color}">${m.ico}</div>
+      <div class="mode-txt"><div class="mode-name">${m.name}</div><div class="mode-desc">${m.desc}</div></div>
+      <div class="mode-arrow">›</div>
+    </div>`;
+  });
+  document.getElementById('modes').innerHTML=html;
+}
+
+function rnd(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+
+function genAdd(){const a=rnd(2,60),b=rnd(2,100-a);return{kind:'eq',text:`${a} + ${b} =`,answer:a+b,modeTag:'Adding'};}
+function genSub(){const a=rnd(10,100),b=rnd(1,a);return{kind:'eq',text:`${a} − ${b} =`,answer:a-b,modeTag:'Subtracting'};}
+function genTimes(){const a=rnd(2,10),b=rnd(2,10);return{kind:'eq',text:`${a} × ${b} =`,answer:a*b,modeTag:'Times Tables'};}
+function genTriple(){
+  const a=rnd(2,30),b=rnd(2,30),c=rnd(2,Math.max(2,100-a-b));
+  return{kind:'eq',text:`${a} + ${b} + ${c} =`,answer:a+b+c,modeTag:'Three Numbers',small:true};
+}
+function genBig(){
+  if(Math.random()<.5){const a=rnd(100,600),b=rnd(50,1000-a);return{kind:'eq',text:`${a} + ${b} =`,answer:a+b,modeTag:'Big Numbers',small:true};}
+  const a=rnd(200,1000),b=rnd(50,a);return{kind:'eq',text:`${a} − ${b} =`,answer:a-b,modeTag:'Big Numbers',small:true};
+}
+function genSkip(){
+  const step=[2,5,10][rnd(0,2)];const start=step*rnd(1,8);
+  const seq=[start,start+step,start+step*2,start+step*3];const hideIdx=rnd(2,3);
+  const ans=seq[hideIdx];const shown=seq.map((v,i)=>i===hideIdx?'__':v);
+  return{kind:'seq',seq:shown,answer:ans,modeTag:`Count by ${step}s`};
+}
+function genMissing(){
+  const t=rnd(0,2);
+  if(t===0){const a=rnd(2,50),ans=rnd(2,50);return{kind:'eq',text:`${a} + ▢ = ${a+ans}`,answer:ans,modeTag:'Missing Number'};}
+  if(t===1){const b=rnd(2,50),ans=rnd(2,50);return{kind:'eq',text:`▢ + ${b} = ${ans+b}`,answer:ans,modeTag:'Missing Number'};}
+  const c=rnd(20,100),ans=rnd(2,c-2);return{kind:'eq',text:`${c} − ▢ = ${c-ans}`,answer:ans,modeTag:'Missing Number'};
+}
+function genByMode(mode){
+  switch(mode){
+    case 'add':return genAdd();
+    case 'sub':return genSub();
+    case 'addsub':return Math.random()<.5?genAdd():genSub();
+    case 'times':return genTimes();
+    case 'triple':return genTriple();
+    case 'big':return genBig();
+    case 'skip':return genSkip();
+    case 'missing':return genMissing();
+    case 'beatclock':{const r=Math.random();return r<.4?genAdd():r<.7?genSub():genTimes();}
+    default:{ // mega
+      const opts=[genAdd,genSub,genTimes,genTriple,genSkip,genMissing];
+      return opts[rnd(0,opts.length-1)]();
+    }
+  }
+}
+
+function makeChoices(answer){
+  const set=new Set([answer]);
+  const spread=answer>100?40:answer>30?12:8;
+  while(set.size<4){
+    let d=answer+rnd(-spread,spread);
+    if(d<0)d=Math.abs(d)+1;
+    if(d!==answer)set.add(d);
+  }
+  return shuffle([...set]);
+}
+
+function startGame(mode,isQuest,questDay){
+  const beat=(mode==='beatclock')|| (isQuest&&questDayConfig(questDay).beat);
+  game={mode,isQuest:!!isQuest,questDay:questDay||null,beat,i:0,correct:0,streak:0,problems:[],input:'',locked:false};
+  let pool=[mode];
+  if(isQuest){pool=questDayConfig(questDay).pool;}
+  for(let k=0;k<ROUND;k++){
+    const m=pool[rnd(0,pool.length-1)];
+    game.problems.push(genByMode(m));
+  }
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-game').classList.add('active');
+  document.getElementById('toggle-row').style.display='flex';
+  document.getElementById('timer-wrap').classList.toggle('show',beat);
+  updateToggle();
+  renderProblem();
+}
+function startQuestDay(){
+  if(state.questDay>100){bigConfetti();navigate('quest');return;}
+  startGame('quest',true,state.questDay);
+}
+function quitGame(){stopTimer();navigate('home');}
+
+function setAnsMode(m){ansMode=m;state.ansMode=m;save(state);updateToggle();renderProblem();}
+function updateToggle(){
+  document.getElementById('tg-type').classList.toggle('on',ansMode==='type');
+  document.getElementById('tg-tap').classList.toggle('on',ansMode==='tap');
+}
+
+function renderProblem(){
+  if(!game)return;
+  stopTimer();
+  const p=game.problems[game.i];
+  game.input='';game.locked=false;
+  document.getElementById('gh-q').textContent=(game.i+1)+'/'+ROUND;
+  document.getElementById('gh-fill').style.width=((game.i)/ROUND*100)+'%';
+
+  let probHTML='';
+  if(p.kind==='seq'){
+    probHTML=`<div class="prob-seq">${p.seq.map(v=>v==='__'?'<span class="blank">▢</span>':v).join('  ,  ')}</div>`;
+  }else{
+    let t=p.text.replace('▢','<span class="blank">▢</span>');
+    probHTML=`<div class="prob-q ${p.small?'small':''}">${t}</div>`;
+  }
+  let answerHTML='';
+  if(ansMode==='type'){
+    answerHTML=`
+      <div class="answer-display" id="ansdisp">?</div>
+      <div class="keypad">
+        ${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" onclick="press(${n})">${n}</button>`).join('')}
+        <button class="key del" onclick="del()">⌫</button>
+        <button class="key" onclick="press(0)">0</button>
+        <button class="key go" onclick="submitType()">✓</button>
+      </div>`;
+  }else{
+    const choices=makeChoices(p.answer);
+    answerHTML=`<div class="choices">${choices.map(c=>`<button class="choice" onclick="tapChoice(this,${c})">${c}</button>`).join('')}</div>`;
+  }
+  document.getElementById('game-body').innerHTML=`
+    <div class="prob-card">
+      <div class="prob-mode-tag">${p.modeTag}${game.isQuest?' · Quest Day '+game.questDay:''}</div>
+      ${probHTML}
+    </div>
+    ${answerHTML}
+    <div class="feedback" id="feedback"></div>`;
+  document.getElementById('screen-game').scrollTop=0;
+  if(game.beat)startTimer();
+}
+
+function startTimer(){
+  const fill=document.getElementById('timer-fill');
+  timerStart=Date.now();fill.style.transition='none';fill.style.width='100%';
+  void fill.offsetWidth;
+  fill.style.transition='width '+BEAT_SECONDS+'s linear';fill.style.width='0%';
+  timerId=setTimeout(()=>{ if(!game.locked){ timeUp(); } },BEAT_SECONDS*1000);
+}
+function stopTimer(){if(timerId){clearTimeout(timerId);timerId=null;}}
+function timeUp(){
+  game.locked=true;game.streak=0;
+  const fb=document.getElementById('feedback');
+  fb.style.color='var(--red)';fb.textContent="Time's up! ⏱️";
+  setTimeout(()=>{fb.style.color='var(--gold)';nextProblem();},900);
+}
+
+function press(n){if(game.locked)return;if(game.input.length>=4)return;game.input+=n;document.getElementById('ansdisp').textContent=game.input;}
+function del(){if(game.locked)return;game.input=game.input.slice(0,-1);document.getElementById('ansdisp').textContent=game.input||'?';}
+function submitType(){
+  if(game.locked||game.input==='')return;
+  const p=game.problems[game.i];const disp=document.getElementById('ansdisp');
+  if(parseInt(game.input)===p.answer){disp.classList.add('right');correctAnswer();}
+  else{disp.classList.add('wrong');wrongAnswer();setTimeout(()=>{disp.classList.remove('wrong');game.input='';disp.textContent='?';},700);}
+}
+function tapChoice(btn,val){
+  if(game.locked)return;
+  const p=game.problems[game.i];
+  if(val===p.answer){btn.classList.add('right');correctAnswer();}
+  else{btn.classList.add('wrong');wrongAnswer();setTimeout(()=>btn.classList.remove('wrong'),500);}
+}
+
+const CHEERS=['Awesome! 🎯','Yes! ⭐','Nailed it! 🚀','Super! 💪','Brilliant! 🌟','You got it! 🎉','Math hero! ⚡','Wow! 🏆','Genius! 🧠','Boom! 💥'];
+function correctAnswer(){
+  stopTimer();game.locked=true;game.correct++;game.streak++;state.solved++;
+  if(game.streak>state.bestStreak)state.bestStreak=game.streak;
+  save(state);
+  document.getElementById('feedback').textContent=CHEERS[rnd(0,CHEERS.length-1)];
+  miniConfetti();
+  setTimeout(nextProblem,750);
+}
+function wrongAnswer(){
+  game.streak=0;
+  const fb=document.getElementById('feedback');fb.style.color='var(--red)';fb.textContent='Almost! Try again 💪';
+  setTimeout(()=>{fb.style.color='var(--gold)';fb.textContent='';},900);
+}
+function nextProblem(){game.i++;if(game.i>=ROUND){endRound();return;}renderProblem();}
+
+function endRound(){
+  stopTimer();
+  document.getElementById('gh-fill').style.width='100%';
+  document.getElementById('toggle-row').style.display='none';
+  document.getElementById('timer-wrap').classList.remove('show');
+  const score=game.correct;
+  const earnedStars=score>=10?3:score>=8?2:score>=5?1:0;
+  state.stars+=earnedStars;
+  if(score===10)state.perfectRounds++;
+  if(game.beat&&score>=8)state.beatClockWins++;
+  // quest progression: need at least 6/10 to advance
+  let advanced=false;
+  if(game.isQuest){
+    const prev=state.questStars[game.questDay]||0;
+    if(earnedStars>prev)state.questStars[game.questDay]=earnedStars;
+    if(score>=6 && game.questDay===state.questDay){state.questDay++;advanced=true;}
+  }
+  save(state);
+  const truth=TRUTHS[rnd(0,TRUTHS.length-1)];
+  const starStr='⭐'.repeat(earnedStars)+'☆'.repeat(3-earnedStars);
+  document.getElementById('gh-q').textContent='Done!';
+  let questNote='';
+  if(game.isQuest){
+    questNote=advanced
+      ? `<div style="font-family:var(--display);font-weight:700;color:var(--green);margin-top:10px">🔓 Quest Day ${game.questDay} unlocked!</div>`
+      : (score<6?`<div style="font-family:var(--display);font-weight:700;color:var(--red);margin-top:10px">Get 6 or more to unlock the next day — try again!</div>`:'');
+  }
+  document.getElementById('game-body').innerHTML=`
+    <div class="round-done">
+      <div class="rd-emoji">${score===10?'🏆':score>=8?'🌟':score>=5?'😀':'💪'}</div>
+      <div class="rd-title">${score===10?'PERFECT!':score>=8?'Great Job!':score>=5?'Well Done!':'Keep Practicing!'}</div>
+      <div class="rd-score">${score}<small>/10</small></div>
+      <div class="rd-stars">${starStr}</div>
+      ${questNote}
+      <div class="rd-truth"><b>${truth[0]}</b><br>${truth[1]}</div>${heroCard(score)}
+      <div class="rd-btns">
+        <button class="rd-btn rd-home" onclick="navigate('home')">🏠 Home</button>
+        <button class="rd-btn rd-again" onclick="${game.isQuest?'startQuestDayRetry('+game.questDayForRetry()+')':'startGame(\''+game.mode+'\',false)'}">${game.isQuest&&advanced?'Next Day ▶':'Again 🔁'}</button>
+      </div>
+    </div>`;
+  if(score>=8)bigConfetti();
+}
+// helper so retry/next works cleanly
+game_proto_fix();
+function game_proto_fix(){}
+
+function startQuestDayRetry(){ startQuestDay(); }
+
+const TROPHIES=[
+ {id:'first',ico:'🥇',name:'First Quest',desc:'Finish your first round',check:s=>s.solved>=1},
+ {id:'solve50',ico:'🎯',name:'Sharp Shooter',desc:'Solve 50 problems',check:s=>s.solved>=50},
+ {id:'solve250',ico:'💯',name:'Number Ninja',desc:'Solve 250 problems',check:s=>s.solved>=250},
+ {id:'streak5',ico:'🔥',name:'On Fire',desc:'Get a 5 streak',check:s=>s.bestStreak>=5},
+ {id:'streak10',ico:'⚡',name:'Lightning',desc:'Get a 10 streak',check:s=>s.bestStreak>=10},
+ {id:'perfect',ico:'🏆',name:'Perfect Round',desc:'Score 10 out of 10',check:s=>s.perfectRounds>=1},
+ {id:'perfect10',ico:'👑',name:'Math King',desc:'Score perfect 10 times',check:s=>s.perfectRounds>=10},
+ {id:'beat',ico:'⏱️',name:'Speed Demon',desc:'Win a beat-the-clock round',check:s=>s.beatClockWins>=1},
+ {id:'day25',ico:'🗺️',name:'Explorer',desc:'Reach Quest Day 25',check:s=>s.questDay>25},
+ {id:'day50',ico:'🚀',name:'Halfway Hero',desc:'Reach Quest Day 50',check:s=>s.questDay>50},
+ {id:'day100',ico:'🌟',name:'Quest Champion',desc:'Finish all 100 days',check:s=>s.questDay>100},
+ {id:'stars50',ico:'✨',name:'Star Collector',desc:'Earn 50 stars',check:s=>s.stars>=50},
+];
+function renderTrophies(){
+  const earned=TROPHIES.filter(t=>t.check(state)).length;
+  let html=`<div class="tro-head"><h2>${earned} / ${TROPHIES.length}</h2><p>Keep playing to earn them all!</p></div><div class="tro-list">`;
+  TROPHIES.forEach(t=>{
+    const got=t.check(state);
+    html+=`<div class="tro-row ${got?'earned':''}">
+      <div class="tro-ico">${t.ico}</div>
+      <div class="tro-info"><div class="tro-name">${t.name}</div><div class="tro-desc">${t.desc}</div></div>
+      <div class="tro-check">${got?'✓':'🔒'}</div></div>`;
+  });
+  html+='</div><div style="height:8px"></div>';
+  document.getElementById('trophies-content').innerHTML=html;
+}
+
+function renderQuestMap(){
+  const cur=Math.min(state.questDay,100);
+  document.getElementById('qm-intro').innerHTML=state.questDay>100
+    ? '🏆 You conquered all 100 days! Replay any day you like.'
+    : `You're on <b style="color:var(--gold)">Day ${cur}</b> of 100. Score 6 or more to unlock the next day!`;
+  const milestones={1:'🌱 Beginnings',11:'🔀 Mixed',21:'🔍 Puzzles',31:'✖️ Times Tables',46:'3️⃣ Three Numbers',61:'💪 Big Numbers',76:'🏔️ Master',91:'👑 Grand Master'};
+  let html='';
+  for(let d=1;d<=100;d++){
+    if(milestones[d])html+=`<div class="qm-milestone">${milestones[d]}</div>`;
+    const stars=state.questStars[d]||0;
+    let cls='locked',content='🔒',onclick='';
+    if(d<state.questDay){cls='done';content=d;onclick=`onclick="startGame('quest',true,${d})"`;}
+    else if(d===state.questDay&&state.questDay<=100){cls='current';content=d;onclick=`onclick="startGame('quest',true,${d})"`;}
+    html+=`<div class="qm-cell ${cls}" ${onclick}>${content}${stars?`<span class="ministar">${'⭐'.repeat(stars)}</span>`:''}</div>`;
+  }
+  document.getElementById('qm-grid').innerHTML=html;
+}
+
+function miniConfetti(){bigConfetti(16);}
+function bigConfetti(n){
+  n=n||46;
+  const c=document.getElementById('confetti');c.classList.add('go');c.innerHTML='';
+  const colors=['#34D399','#FB7185','#A78BFA','#2BB7FF','#FFC53D','#F97316'];
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');p.className='cp';
+    p.style.left=Math.random()*100+'%';p.style.background=colors[i%colors.length];
+    p.style.animationDelay=(Math.random()*0.5)+'s';p.style.animationDuration=(1.9+Math.random()*1.1)+'s';
+    if(Math.random()>0.5)p.style.borderRadius='50%';
+    c.appendChild(p);
+  }
+  setTimeout(()=>c.classList.remove('go'),3000);
+}
+
+
+const MH=[["David & Goliath", "🎯", "David ran toward a giant everyone else ran from — not because the giant got smaller, but because his God got bigger in his eyes. He picked up five stones, and five was more than enough."], ["Noah", "🌧️", "Noah built a boat for 100 years with no sea in sight, because God said so. When the rain came, the boat was ready. Obedience before the answer arrives is one of the greatest acts of faith."], ["Daniel", "🦁", "Daniel kept praying three times a day even when it was made illegal. The lions didn't touch him — because he was held by Someone stronger than any lion."], ["Joshua", "🏛️", "Joshua marched silently around a city for six days and shouted on the seventh — and the walls fell flat. God's instructions don't always make sense, but they always work."], ["Elijah", "🔥", "Elijah prayed one honest prayer, and fire fell from heaven onto a soaking-wet altar. One prayer plus one faithful God equals the impossible made real."], ["Gideon", "🏺", "God cut Gideon's army from 32,000 down to 300 — so no one could take the glory. Gideon won with torches, trumpets, and clay pots. God loves using the small and the unlikely."], ["Esther", "👑", "Esther walked into the king's court knowing it could mean death, and said 'If I perish, I perish.' She was more afraid of doing nothing than dying. A whole people was saved because she was brave enough to go in."], ["Peter on the Water", "🌊", "Peter stepped out of the boat in a storm and walked on water — the only human besides Jesus to do it. He did it by looking at Jesus. He sank by looking at the waves. Keep your eyes on Jesus, not the storm."], ["The Woman Who Believed", "🌿", "She told herself one thing — 'If I touch His garment, I will be healed' — and she pressed through the crowd to get there. She declared the miracle before it happened, and it did."], ["Abraham", "⭐", "Abraham was 99 years old when God promised him a son — and he believed anyway. He called his son Isaac, which means laughter, because when God keeps an impossible promise, there's nothing left to do but laugh with joy."]];
+
+function heroCard(score){
+  if(score<5)return '';
+  const h=MH[Math.floor(Math.random()*MH.length)];
+  return `<div style="margin-top:14px;background:#EAF4EE;border-radius:18px;padding:16px;border-left:4px solid #2D6A4F">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <span style="font-size:24px">${h[1]}</span>
+      <div><div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2D6A4F">Hero of Faith</div>
+      <div style="font-family:var(--display);font-size:17px;font-weight:700;color:var(--ink)">${h[0]}</div></div>
+    </div>
+    <div style="font-size:14px;line-height:1.7;color:var(--ink2)">${h[2]}</div>
+  </div>`;
+}
+function resetAll(){if(confirm('Clear ALL progress, stars, trophies and quest days?')){state={stars:0,solved:0,bestStreak:0,perfectRounds:0,questDay:1,questStars:{},beatClockWins:0,ansMode:ansMode};save(state);alert('Fresh start ready!');navigate('home');}}
+
+renderHome();
+</script>
+</body>
+</html>
